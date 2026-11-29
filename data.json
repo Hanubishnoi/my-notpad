@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "updatedAt": 1795996800000,
+  "folders": [
+    {
+      "id": "fld_general",
+      "name": "General Notes",
+      "parentId": null,
+      "color": "#eab308"
+    }
+  ],
+  "notes": [
+    {
+      "id": "note_welcome_hanu",
+      "title": "Welcome, Hanu",
+      "content": "<p>Your workspace is ready. Use the toolbar above to format text, adjust line and paragraph spacing, build custom graphs, insert PDFs or images, and organize your folders.</p>",
+      "folderId": "fld_general",
+      "pinned": true,
+      "trashed": false,
+      "createdAt": 1795996800000,
+      "updatedAt": 1795996800000
+    }
+  ]
+}

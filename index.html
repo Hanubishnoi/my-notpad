@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="obsidian">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="LexiVault" />
+  <title>LexiVault</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- ======================================================================= -->
+  <!-- LOGIN SCREEN (SINGLE PERMANENT ACCOUNT: Hanu / hanu / bishnoi)          -->
+  <!-- ======================================================================= -->
+  <div id="auth-screen" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <img src="icon.svg" alt="LexiVault Logo" class="auth-logo" />
+        <div>
+          <h1>LexiVault</h1>
+          <p>Personal Knowledge Workspace</p>
+        </div>
+      </div>
+
+      <form id="login-form" class="auth-form" onsubmit="handleLogin(event)">
+        <div class="input-group">
+          <label>User ID</label>
+          <input type="text" id="login-username" required placeholder="Enter User ID" autocomplete="username" />
+        </div>
+        <div class="input-group">
+          <label>Password</label>
+          <div class="password-field-wrap">
+            <input type="password" id="login-password" required placeholder="Enter Password" autocomplete="current-password" />
+            <button type="button" class="toggle-pass-btn" onclick="toggleLoginPassword()" title="Show / Hide Password">
+              <i data-lucide="eye" id="pass-eye-icon"></i>
+            </button>
+          </div>
+        </div>
+        <div id="login-error" class="auth-error hidden"></div>
+        <button type="submit" id="btn-login-submit" class="btn-primary w-full">Sign In</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MAIN WORKSPACE SHELL                                                    -->
+  <!-- ======================================================================= -->
+  <div id="app-shell" class="app-shell hidden">
+    <div id="mobile-backdrop" class="mobile-backdrop" onclick="closeMobileDrawers()"></div>
+
+    <!-- LEFT SIDEBAR -->
+    <aside id="left-sidebar" class="left-sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <img src="icon.svg" alt="LexiVault" class="brand-logo-sm" />
+          <div class="brand-text">
+            <h1>LexiVault</h1>
+            <span id="user-display-badge" class="user-badge">Hanu</span>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn mobile-only" onclick="closeMobileDrawers()" title="Close Sidebar">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="sidebar-actions">
+        <button class="btn-primary w-full" onclick="createNewNote()">
+          <i data-lucide="plus"></i> New Note
+        </button>
+      </div>
+
+      <div class="sidebar-scroll">
+        <!-- Quick Views -->
+        <div class="nav-section">
+          <button class="section-collapse-header" onclick="toggleSidebarSection('quick-views-body', this)">
+            <span>QUICK VIEWS</span>
+            <i data-lucide="chevron-down" class="chevron-icon"></i>
+          </button>
+          <div id="quick-views-body" class="collapsible-body">
+            <button class="nav-item active" data-view="all" onclick="selectSmartView('all', this)">
+              <i data-lucide="layers"></i>
+              <span>All Notes</span>
+              <span class="count-pill" id="count-all">0</span>
+            </button>
+            <button class="nav-item" data-view="pinned" onclick="selectSmartView('pinned', this)">
+              <i data-lucide="pin"></i>
+              <span>Pinned</span>
+              <span class="count-pill" id="count-pinned">0</span>
+            </button>
+            <button class="nav-item" data-view="recent" onclick="selectSmartView('recent', this)">
+              <i data-lucide="clock"></i>
+              <span>Recent</span>
+              <span class="count-pill" id="count-recent">0</span>
+            </button>
+            <button class="nav-item" data-view="trash" onclick="selectSmartView('trash', this)">
+              <i data-lucide="trash-2"></i>
+              <span>Trash</span>
+              <span class="count-pill" id="count-trash">0</span>
+            </button>
+            <!-- Settings Option directly in Quick Views -->
+            <button class="nav-item" data-view="settings" onclick="selectSmartView('settings', this)">
+              <i data-lucide="settings"></i>
+              <span>Settings</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Hierarchical Folders -->
+        <div class="nav-section">
+          <div class="section-header-row">
+            <button class="section-collapse-header" onclick="toggleSidebarSection('folder-tree', this)">
+              <span>FOLDERS</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </button>
+            <button class="icon-btn-sm" onclick="openFolderModal()" title="New Folder">
+              <i data-lucide="folder-plus"></i>
+            </button>
+          </div>
+          <div id="folder-tree" class="folder-tree win-explorer-tree"></div>
+        </div>
+      </div>
+
+      <!-- Sidebar Footer: Settings Shortcut & Logout -->
+      <div class="sidebar-footer">
+        <div class="footer-tools">
+          <button class="icon-btn" onclick="selectSmartView('settings')" title="Settings">
+            <i data-lucide="settings"></i>
+          </button>
+          <button class="btn-logout" onclick="logoutUser()" title="Sign Out">
+            <i data-lucide="log-out"></i> Logout
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MIDDLE PANE: NOTE LIST OR SETTINGS VIEW -->
+    <section id="note-list-pane" class="note-list-pane">
+      <div class="list-header">
+        <div class="list-title-row">
+          <button class="icon-btn mobile-only" onclick="toggleLeftSidebar()" title="Open Sidebar">
+            <i data-lucide="menu"></i>
+          </button>
+          <h2 id="current-view-title">All Notes</h2>
+          <div class="list-header-btns">
+            <button class="icon-btn desktop-only" onclick="toggleNoteListPane()" title="Collapse Panel">
+              <i data-lucide="panel-left-close"></i>
+            </button>
+            <button class="icon-btn mobile-only" onclick="createNewNote()" title="New Note">
+              <i data-lucide="square-pen"></i>
+            </button>
+          </div>
+        </div>
+
+        <div id="search-sort-bar" class="search-sort-bar">
+          <div class="search-box">
+            <i data-lucide="search"></i>
+            <input type="text" id="search-input" placeholder="Search notes..." oninput="renderNoteList()" />
+          </div>
+          <select id="sort-select" class="sort-select" onchange="renderNoteList()">
+            <option value="updated-desc">Recently Edited</option>
+            <option value="created-desc">Newest Created</option>
+            <option value="title-asc">Title (A–Z)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Notes List Container -->
+      <div id="notes-container" class="notes-container"></div>
+
+      <!-- Settings Panel inside the 2nd Pane (Works smoothly on both Mobile & Desktop) -->
+      <div id="settings-panel" class="settings-panel hidden">
+        <!-- 1. Themes -->
+        <div class="settings-card">
+          <h4>Appearance & Theme</h4>
+          <p class="settings-desc">Choose your preferred workspace color theme.</p>
+          <div class="theme-grid">
+            <button type="button" class="theme-option" onclick="setStudioTheme('obsidian')">
+              <span class="theme-preview" style="background:#0f172a; border-color:#6366f1;"></span>
+              Midnight Obsidian
+            </button>
+            <button type="button" class="theme-option" onclick="setStudioTheme('light')">
+              <span class="theme-preview" style="background:#ffffff; border-color:#4f46e5;"></span>
+              Paper Light
+            </button>
+            <button type="button" class="theme-option" onclick="setStudioTheme('sepia')">
+              <span class="theme-preview" style="background:#fbf5e6; border-color:#b45309;"></span>
+              Sepia Paper
+            </button>
+            <button type="button" class="theme-option" onclick="setStudioTheme('nord')">
+              <span class="theme-preview" style="background:#2e3440; border-color:#88c0d0;"></span>
+              Nord Slate
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. Website & GitHub Repository Sync -->
+        <div class="settings-card">
+          <h4>Website Data Storage (GitHub Sync)</h4>
+          <p class="settings-desc">
+            Your notes & folders are saved directly inside your website's <code>data.json</code> file so any device logging in with <strong>hanu</strong> loads the exact same data. Connect your GitHub repository below to push updates directly to your website:
+          </p>
+          <div id="github-sync-status" class="sync-status-badge">Status: Connected to Website Storage</div>
+          <label class="field-label">GitHub Username / Owner</label>
+          <input type="text" id="gh-owner" class="modal-input" placeholder="e.g. hanubishnoi" />
+          <label class="field-label">Repository Name</label>
+          <input type="text" id="gh-repo" class="modal-input" placeholder="e.g. lexivault" />
+          <label class="field-label">Branch Name</label>
+          <input type="text" id="gh-branch" class="modal-input" value="main" placeholder="main" />
+          <label class="field-label">GitHub Personal Access Token (Repo Write Access)</label>
+          <input type="password" id="gh-token" class="modal-input" placeholder="ghp_xxxxxxxxxxxx" />
+          <div class="settings-btn-row">
+            <button type="button" class="btn-primary w-full" onclick="saveGitHubConfigAndSync()">
+              <i data-lucide="refresh-cw"></i> Save & Sync to Website
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. Export & Import Backup (Fixed Icons & Labels) -->
+        <div class="settings-card">
+          <h4>Export & Import Backup</h4>
+          <p class="settings-desc">Download a full backup file or restore notes from a saved JSON file.</p>
+          <div class="settings-btn-row">
+            <button type="button" class="btn-outline w-full" onclick="exportUserBackup()">
+              <i data-lucide="download"></i> Export Backup (.json)
+            </button>
+            <label class="btn-outline w-full" style="cursor:pointer;text-align:center;">
+              <i data-lucide="upload"></i> Import Backup (.json)
+              <input type="file" accept=".json" onchange="importUserBackup(event)" hidden />
+            </label>
+          </div>
+        </div>
+
+        <!-- 4. Account & Workspace Reset -->
+        <div class="settings-card danger-zone">
+          <h4>Account & Workspace Data</h4>
+          <p class="settings-desc">Account: <strong>Hanu</strong> (ID: <code>hanu</code>)</p>
+          <div class="settings-btn-row">
+            <button type="button" class="btn-danger w-full" onclick="requestResetAccountData()">
+              <i data-lucide="trash-2"></i> Delete All Account Data & Reset
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT MAIN PANE: EDITOR -->
+    <main id="editor-pane" class="editor-pane">
+      <header class="editor-topbar">
+        <div class="topbar-left">
+          <button class="icon-btn mobile-only" onclick="backToNoteList()" title="Back to Notes">
+            <i data-lucide="arrow-left"></i>
+          </button>
+          <button id="expand-list-btn" class="icon-btn hidden" onclick="toggleNoteListPane()" title="Show Notes List">
+            <i data-lucide="panel-left-open"></i>
+          </button>
+
+          <button id="btn-toggle-edit-mode" class="pill-btn active" onclick="toggleEditReadMode()" title="Switch between Edit Mode and Read Mode">
+            <i data-lucide="edit-3"></i> <span>Editing</span>
+          </button>
+          <button id="btn-manual-save" class="pill-btn save-btn" onclick="manualSaveNote()" title="Save Note (Ctrl+S)">
+            <i data-lucide="save"></i> <span>Saved</span>
+          </button>
+        </div>
+
+        <div class="topbar-right">
+          <button id="btn-toggle-toolbar" class="icon-btn" onclick="toggleToolbarCollapse()" title="Expand / Collapse Toolbar">
+            <i data-lucide="chevrons-up" id="toolbar-chevron"></i>
+          </button>
+          <button class="icon-btn" id="btn-pin-note" onclick="togglePinCurrentNote()" title="Pin Note">
+            <i data-lucide="pin"></i>
+          </button>
+          <button class="icon-btn" onclick="toggleFocusMode()" title="Focus Mode">
+            <i data-lucide="maximize-2"></i>
+          </button>
+          <button class="icon-btn" onclick="toggleInspector()" title="Document Outline">
+            <i data-lucide="list-tree"></i>
+          </button>
+          <button class="icon-btn" onclick="exportPDF()" title="Print / Save as PDF">
+            <i data-lucide="printer"></i>
+          </button>
+          <button class="icon-btn danger" onclick="requestDeleteNote()" title="Delete Note">
+            <i data-lucide="trash-2"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- =================================================================== -->
+      <!-- FORMATTING RIBBON                                                   -->
+      <!-- =================================================================== -->
+      <div id="formatting-toolbar" class="formatting-toolbar">
+        <!-- Undo / Redo -->
+        <div class="tool-group">
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="execEditorCmd('undo')" title="Undo (Ctrl+Z)">
+            <i data-lucide="undo-2"></i>
+          </button>
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="execEditorCmd('redo')" title="Redo (Ctrl+Y)">
+            <i data-lucide="redo-2"></i>
+          </button>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Block Style & Font -->
+        <div class="tool-group">
+          <select id="block-format" class="tool-select" onchange="applyBlockFormat(this.value)" title="Paragraph / Heading">
+            <option value="P">Body Text</option>
+            <option value="H1">Heading 1</option>
+            <option value="H2">Heading 2</option>
+            <option value="H3">Heading 3</option>
+            <option value="BLOCKQUOTE">Quote</option>
+            <option value="PRE">Code Block</option>
+          </select>
+
+          <select id="font-family" class="tool-select" onchange="applySelectionFontFamily(this.value)" title="Font Family (Selected Text)">
+            <option value="Inter, sans-serif">Inter</option>
+            <option value="Merriweather, serif">Merriweather</option>
+            <option value="'Playfair Display', serif">Playfair</option>
+            <option value="'JetBrains Mono', monospace">Mono</option>
+          </select>
+
+          <div class="font-size-control" title="Font Size for Selected Text (px)">
+            <button type="button" onmousedown="preserveSelection(event)" onclick="stepSelectionFontSize(-2)">−</button>
+            <input type="number" id="font-size-input" value="16" min="8" max="96" onchange="applySelectionFontSize(this.value)" />
+            <button type="button" onmousedown="preserveSelection(event)" onclick="stepSelectionFontSize(2)">+</button>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Basic Text Formatting + Hyperlink -->
+        <div class="tool-group">
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="execEditorCmd('bold')" title="Bold (Ctrl+B)"><i data-lucide="bold"></i></button>
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="execEditorCmd('italic')" title="Italic (Ctrl+I)"><i data-lucide="italic"></i></button>
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="execEditorCmd('underline')" title="Underline (Ctrl+U)"><i data-lucide="underline"></i></button>
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="execEditorCmd('strikeThrough')" title="Strikethrough"><i data-lucide="strikethrough"></i></button>
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="openInlineLinkPopover()" title="Insert Link on Selected Text"><i data-lucide="link"></i></button>
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="clearSelectionFormatting()" title="Clear Formatting"><i data-lucide="remove-formatting"></i></button>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Font Color & Highlight Palette (Viewport-Clamped + Remove Color Option) -->
+        <div class="tool-group">
+          <div class="word-color-control" title="Text Color">
+            <button type="button" class="word-color-main" onmousedown="preserveSelection(event)" onclick="applyWordTextColor(currentWordTextColor)">
+              <span class="word-a">A</span>
+              <span id="word-text-color-bar" class="word-bar" style="background:#ef4444;"></span>
+            </button>
+            <button type="button" class="word-color-drop" onmousedown="preserveSelection(event)" onclick="toggleColorPalette('text-color-popover', this)">▾</button>
+            <div id="text-color-popover" class="word-palette-popover hidden">
+              <div class="palette-title">Text Colors</div>
+              <div class="palette-grid" id="text-palette-grid"></div>
+              <button type="button" class="no-color-btn" onmousedown="preserveSelection(event)" onclick="removeWordTextColor()">Remove Text Color</button>
+              <label class="custom-color-row">
+                <span>Custom Color...</span>
+                <input type="color" value="#ef4444" oninput="applyWordTextColor(this.value)" />
+              </label>
+            </div>
+          </div>
+
+          <div class="word-color-control" title="Highlight Color">
+            <button type="button" class="word-color-main" onmousedown="preserveSelection(event)" onclick="applyWordHighlightColor(currentWordHighlightColor)">
+              <i data-lucide="highlighter" style="width:14px;height:14px;"></i>
+              <span id="word-hl-color-bar" class="word-bar" style="background:#facc15;"></span>
+            </button>
+            <button type="button" class="word-color-drop" onmousedown="preserveSelection(event)" onclick="toggleColorPalette('hl-color-popover', this)">▾</button>
+            <div id="hl-color-popover" class="word-palette-popover hidden">
+              <div class="palette-title">Highlight Colors</div>
+              <div class="palette-grid" id="hl-palette-grid"></div>
+              <button type="button" class="no-color-btn" onmousedown="preserveSelection(event)" onclick="removeWordHighlightColor()">Remove Highlight</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Alignment + Line & Paragraph Spacing Control -->
+        <div class="tool-group">
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="execEditorCmd('justifyLeft')" title="Align Left"><i data-lucide="align-left"></i></button>
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="execEditorCmd('justifyCenter')" title="Align Center"><i data-lucide="align-center"></i></button>
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="execEditorCmd('justifyRight')" title="Align Right"><i data-lucide="align-right"></i></button>
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="execEditorCmd('justifyFull')" title="Justify"><i data-lucide="align-justify"></i></button>
+
+          <!-- Line & Paragraph Spacing Dropdown (Like Word) -->
+          <div class="word-color-control" title="Line & Paragraph Spacing">
+            <button type="button" class="tool-btn" onmousedown="preserveSelection(event)" onclick="toggleColorPalette('spacing-popover', this)">
+              <i data-lucide="chevrons-up-down"></i>
+            </button>
+            <div id="spacing-popover" class="word-palette-popover spacing-popover hidden">
+              <div class="palette-title">Line Spacing</div>
+              <button type="button" class="spacing-opt-btn" onmousedown="preserveSelection(event)" onclick="setLineHeightSpacing('1.15')">1.15 (Compact)</button>
+              <button type="button" class="spacing-opt-btn" onmousedown="preserveSelection(event)" onclick="setLineHeightSpacing('1.5')">1.50 (Standard)</button>
+              <button type="button" class="spacing-opt-btn" onmousedown="preserveSelection(event)" onclick="setLineHeightSpacing('1.72')">1.72 (Default)</button>
+              <button type="button" class="spacing-opt-btn" onmousedown="preserveSelection(event)" onclick="setLineHeightSpacing('2.0')">2.00 (Double)</button>
+              <button type="button" class="spacing-opt-btn" onmousedown="preserveSelection(event)" onclick="setLineHeightSpacing('2.5')">2.50 (Wide)</button>
+              <div class="palette-title" style="margin-top:8px;padding-top:6px;border-top:1px solid var(--border);">Paragraph Gap (After Enter)</div>
+              <button type="button" class="spacing-opt-btn" onmousedown="preserveSelection(event)" onclick="adjustParagraphGap(6)">Add Space After Paragraph (+6px)</button>
+              <button type="button" class="spacing-opt-btn" onmousedown="preserveSelection(event)" onclick="adjustParagraphGap(-6)">Remove Space After Paragraph (−6px)</button>
+              <button type="button" class="spacing-opt-btn" onmousedown="preserveSelection(event)" onclick="resetParagraphGap()">Reset Paragraph Gap (0px)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Lists & Math -->
+        <div class="tool-group">
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="execEditorCmd('insertUnorderedList')" title="Bullet List"><i data-lucide="list"></i></button>
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="execEditorCmd('insertOrderedList')" title="Numbered List"><i data-lucide="list-ordered"></i></button>
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="execEditorCmd('superscript')" title="Superscript (x²)"><i data-lucide="superscript"></i></button>
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="execEditorCmd('subscript')" title="Subscript (x₁)"><i data-lucide="subscript"></i></button>
+          <button class="tool-btn math-frac-btn" onmousedown="preserveSelection(event)" onclick="insertFractionBlock()" title="Insert Math Fraction (a/b)">
+            <span>ᵃ⁄ᵦ</span>
+          </button>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Visual Blocks: Image, PDF Attachment, Graph Builder, Two-Column Split, Tree Diagram -->
+        <div class="tool-group">
+          <label class="tool-btn" title="Insert Image" style="cursor:pointer;">
+            <i data-lucide="image-plus"></i>
+            <input type="file" accept="image/*" onchange="insertImageFromFile(event)" hidden />
+          </label>
+          <label class="tool-btn" title="Attach PDF Document (Loads on Click)" style="cursor:pointer;">
+            <i data-lucide="file-plus-2"></i>
+            <input type="file" accept="application/pdf" onchange="insertPDFAttachment(event)" hidden />
+          </label>
+          <button class="tool-btn accent-tool" onmousedown="preserveSelection(event)" onclick="openGraphModal()" title="Graph Builder">
+            <i data-lucide="line-chart"></i>
+          </button>
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="insertSplitComparison()" title="Two-Column Left/Right Layout">
+            <i data-lucide="columns-2"></i>
+          </button>
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="openTreeModal()" title="Insert Tree Diagram">
+            <i data-lucide="git-fork"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Floating Link Input Popover (Supports Web URLs & Local File Paths) -->
+      <div id="inline-link-popover" class="inline-link-popover hidden">
+        <span>Link / Path:</span>
+        <input type="text" id="inline-link-input" placeholder="https://... or C:\Docsile.pdf" onkeydown="if(event.key==='Enter'){event.preventDefault();saveInlineLink();}" />
+        <button type="button" onclick="saveInlineLink()">Save</button>
+        <button type="button" class="close-x" onclick="closeInlineLinkPopover()">✕</button>
+      </div>
+
+      <!-- Floating Link Hover Tooltip (Stays 2s after mouse leaves, stays open while hovered) -->
+      <div id="link-preview-tooltip" class="link-preview-tooltip hidden" onmouseenter="cancelLinkTooltipHide()" onmouseleave="scheduleLinkTooltipHide()">
+        <a id="link-preview-anchor" href="#" target="_blank" rel="noopener noreferrer">Open Link</a>
+        <button type="button" onclick="editHoveredLink()">Edit</button>
+        <button type="button" onclick="unlinkHoveredLink()">Remove</button>
+      </div>
+
+      <!-- Empty Editor State -->
+      <div id="empty-editor-state" class="empty-editor-state hidden">
+        <i data-lucide="book-open" class="empty-icon"></i>
+        <h3>Select or Create a Note</h3>
+        <p>Organize your folders and create structured notes with graphs, diagrams, and attachments.</p>
+        <button class="btn-primary" onclick="createNewNote()"><i data-lucide="plus"></i> New Note</button>
+      </div>
+
+      <!-- Document Scroll Canvas -->
+      <div id="document-scroll-area" class="document-scroll-area">
+        <div class="document-paper" id="document-paper">
+          <div class="note-top-meta">
+            <select id="note-folder-select" class="inline-folder-select" onchange="assignNoteFolder(this.value)" title="Move note to folder"></select>
+            <span id="note-updated-label"></span>
+          </div>
+
+          <input type="text" id="note-title-input" class="note-title-input" placeholder="Note Title..." oninput="markUnsaved()" />
+
+          <div id="note-content-editor" class="note-content-editor" contenteditable="true" data-placeholder="Start writing your notes here..."></div>
+        </div>
+      </div>
+
+      <!-- Bottom Status Bar -->
+      <footer class="editor-statusbar">
+        <div class="status-right-only">
+          <span id="stat-words">0 words</span>
+          <span>•</span>
+          <span id="stat-chars">0 chars</span>
+        </div>
+      </footer>
+    </main>
+
+    <!-- RIGHT INSPECTOR: DOCUMENT OUTLINE -->
+    <aside id="inspector-drawer" class="inspector-drawer hidden">
+      <div class="inspector-header">
+        <h4>Document Outline</h4>
+        <button class="icon-btn-sm" onclick="toggleInspector()"><i data-lucide="x"></i></button>
+      </div>
+      <div class="inspector-body">
+        <p class="inspector-hint">Click any heading to jump to that section.</p>
+        <div id="outline-list" class="outline-list"></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 1: GRAPH BUILDER                                                  -->
+  <!-- ======================================================================= -->
+  <div id="graph-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-xl">
+      <div class="modal-header">
+        <h3><i data-lucide="line-chart" style="width:18px;height:18px;vertical-align:-3px;margin-right:6px;"></i> Graph Builder</h3>
+        <button class="icon-btn-sm" onclick="closeGraphModal()"><i data-lucide="x"></i></button>
+      </div>
+      <div class="graph-studio-layout">
+        <div class="graph-controls-col">
+          <label class="field-label">1. Creation Mode</label>
+          <select id="graph-mode-select" class="modal-input" onchange="switchGraphMode()">
+            <option value="preset">Standard Curves (Supply/Demand, IS-LM, Phillips, PPC, Cost)</option>
+            <option value="equation">Math Formula (e.g., 100 - 2*x, x^2 - 4)</option>
+            <option value="points">Custom Data Points (X, Y Coordinates)</option>
+            <option value="freehand">Sketch Curve (Click points & name curves)</option>
+          </select>
+
+          <!-- Preset Selector -->
+          <div id="graph-preset-box">
+            <label class="field-label">Select Curve Template</label>
+            <select id="graph-preset-type" class="modal-input" onchange="loadGraphPreset()">
+              <option value="supply-demand">Demand & Supply Equilibrium (P vs Q)</option>
+              <option value="demand-shift">Demand Curve Shift (D1 → D2)</option>
+              <option value="ppc">Production Possibility Curve (PPC)</option>
+              <option value="islm">IS-LM Equilibrium (r vs Y)</option>
+              <option value="cost-curves">MC & ATC Cost Curves</option>
+              <option value="phillips">Phillips Curve</option>
+              <option value="lorenz">Lorenz Curve</option>
+            </select>
+          </div>
+
+          <!-- Equation Input -->
+          <div id="graph-equation-box" class="hidden">
+            <label class="field-label">Formulas (One per line, use x)</label>
+            <textarea id="graph-equations-input" class="modal-input" rows="3" placeholder="100 - 2*x&#10;10 + 1.5*x" oninput="renderGraphPreview()"></textarea>
+            <div class="row-2">
+              <div>
+                <label class="field-label">X Min</label>
+                <input type="number" id="eq-xmin" class="modal-input" value="0" oninput="renderGraphPreview()" />
+              </div>
+              <div>
+                <label class="field-label">X Max</label>
+                <input type="number" id="eq-xmax" class="modal-input" value="50" oninput="renderGraphPreview()" />
+              </div>
+            </div>
+            <label class="checkbox-inline" style="margin-top:6px;">
+              <input type="checkbox" id="graph-show-formula-answer" checked onchange="renderGraphPreview()" /> Show Evaluated Formula Values / Intersections
+            </label>
+          </div>
+
+          <!-- Custom Points Input -->
+          <div id="graph-points-box" class="hidden">
+            <label class="field-label">Data Series (Label | x1,y1; x2,y2; x3,y3)</label>
+            <textarea id="graph-points-input" class="modal-input" rows="3" oninput="renderGraphPreview()">Curve A | 10,90; 30,60; 50,30; 70,10&#10;Curve B | 10,15; 30,40; 50,65; 70,85</textarea>
+          </div>
+
+          <!-- Freehand Helper with Curve Name Editor -->
+          <div id="graph-freehand-box" class="hidden">
+            <label class="field-label">Active Curve Name</label>
+            <input type="text" id="freehand-curve-name" class="modal-input" value="Curve 1" placeholder="Enter curve label..." oninput="updateActiveFreehandName(this.value)" />
+            <p class="hint-text" style="margin-top:4px;">Click inside the white graph box on the right to plot points.</p>
+            <div class="row-2" style="margin-top:4px;">
+              <button type="button" class="btn-outline" onclick="startNewFreehandSeries()">+ New Curve</button>
+              <button type="button" class="btn-outline" onclick="clearFreehandPoints()">Clear Canvas</button>
+            </div>
+          </div>
+
+          <label class="field-label">2. Axes & Title</label>
+          <input type="text" id="graph-title-input" class="modal-input" value="Market Equilibrium" placeholder="Graph Title" oninput="renderGraphPreview()" />
+          <div class="row-2">
+            <input type="text" id="graph-yaxis-input" class="modal-input" value="Price (P)" placeholder="Y-Axis Label" oninput="renderGraphPreview()" />
+            <input type="text" id="graph-xaxis-input" class="modal-input" value="Quantity (Q)" placeholder="X-Axis Label" oninput="renderGraphPreview()" />
+          </div>
+
+          <div class="checkbox-col">
+            <label class="checkbox-inline"><input type="checkbox" id="graph-show-grid" checked onchange="renderGraphPreview()" /> Show Grid Lines</label>
+            <label class="checkbox-inline"><input type="checkbox" id="graph-show-eq" checked onchange="renderGraphPreview()" /> Show Dotted Equilibrium Lines</label>
+            <label class="checkbox-inline"><input type="checkbox" id="graph-full-negative-axes" onchange="renderGraphPreview()" /> Full Negative Axes (−X / −Y Quadrant Mode)</label>
+          </div>
+        </div>
+
+        <div class="graph-preview-col">
+          <div class="graph-paper-frame">
+            <svg id="graph-svg-canvas" viewBox="0 0 560 390" xmlns="http://www.w3.org/2000/svg"></svg>
+          </div>
+          <div class="modal-footer-inline">
+            <button type="button" class="btn-outline" onclick="closeGraphModal()">Cancel</button>
+            <button type="button" class="btn-primary" onclick="insertGraphIntoNote()">Insert Graph</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 2: TREE DIAGRAM BUILDER (CLEAN, NO EMOJIS, NO PRE-FILLED CLUTTER) -->
+  <!-- ======================================================================= -->
+  <div id="tree-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3><i data-lucide="git-fork" style="width:18px;height:18px;vertical-align:-3px;margin-right:6px;"></i> Tree Diagram Builder</h3>
+        <button class="icon-btn-sm" onclick="closeTreeModal()"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <p class="hint-text">Type root item on line 1, and indent child branches with 2 spaces per level:</p>
+        <textarea id="tree-text-input" class="modal-input mono-textarea" rows="7" placeholder="Root Topic&#10;  Branch 1&#10;    Sub-branch A&#10;  Branch 2" oninput="renderTreePreview()"></textarea>
+        <div id="tree-preview-box" class="tree-preview-box"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-outline" onclick="closeTreeModal()">Cancel</button>
+        <button class="btn-primary" onclick="insertTreeIntoNote()">Insert Diagram</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 3: CREATE / EDIT FOLDER                                           -->
+  <!-- ======================================================================= -->
+  <div id="folder-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="folder-modal-title">New Folder</h3>
+        <button class="icon-btn-sm" onclick="closeFolderModal()"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <label class="field-label">Folder Name</label>
+        <input type="text" id="folder-name-input" class="modal-input" placeholder="Enter folder name..." />
+
+        <label class="field-label">Parent Folder</label>
+        <select id="folder-parent-select" class="modal-input"></select>
+
+        <label class="field-label">Folder Color</label>
+        <div class="color-swatch-row" id="folder-color-swatches">
+          <button type="button" class="swatch active" data-color="#eab308" style="background:#eab308"></button>
+          <button type="button" class="swatch" data-color="#3b82f6" style="background:#3b82f6"></button>
+          <button type="button" class="swatch" data-color="#10b981" style="background:#10b981"></button>
+          <button type="button" class="swatch" data-color="#ef4444" style="background:#ef4444"></button>
+          <button type="button" class="swatch" data-color="#a855f7" style="background:#a855f7"></button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-outline" onclick="closeFolderModal()">Cancel</button>
+        <button class="btn-primary" onclick="saveFolderModal()">Save Folder</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 4: CUSTOM CONFIRMATION                                            -->
+  <!-- ======================================================================= -->
+  <div id="confirm-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="confirm-modal-title">Confirm Action</h3>
+        <button class="icon-btn-sm" onclick="closeConfirmModal()"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-modal-msg" style="font-size:0.9rem;line-height:1.5;color:var(--text-secondary);"></p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-outline" onclick="closeConfirmModal()">Cancel</button>
+        <button id="confirm-modal-yes" class="btn-danger">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 5: ON-DEMAND PDF VIEWER POPUP                                     -->
+  <!-- ======================================================================= -->
+  <div id="pdf-viewer-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-xl" style="height:88vh;display:flex;flex-direction:column;">
+      <div class="modal-header">
+        <h3 id="pdf-viewer-title">PDF Document</h3>
+        <button class="icon-btn-sm" onclick="closePDFViewerModal()"><i data-lucide="x"></i></button>
+      </div>
+      <div style="flex:1;background:#1e293b;overflow:hidden;">
+        <iframe id="pdf-viewer-frame" style="width:100%;height:100%;border:none;" title="PDF Preview"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
